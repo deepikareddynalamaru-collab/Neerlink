@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
 import { AlertCircle, Droplets, Eye, EyeOff, Truck, User } from 'lucide-react';
+import { API_BASE_URL } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import Navbar from '../components/layout/Navbar';
 
@@ -38,8 +39,10 @@ export default function RegisterPage() {
       navigate(user.role === 'SUPPLIER' ? '/supplier' : '/citizen');
     } catch (err) {
       const message = !err.response
-        ? 'Cannot reach the NeerLink server. Please ensure the backend API is running on port 5000.'
-        : err.response?.data?.message || 'Registration failed. Please check your inputs and try again.';
+        ? `Unable to reach the backend API (${API_BASE_URL}). Please wait a moment for the server to wake up or check CORS configuration.`
+        : err.response?.data?.message ||
+          (typeof err.response?.data === 'string' && err.response.data.trim()) ||
+          `Registration failed (HTTP ${err.response.status}). Please check your inputs and try again.`;
       setServerError(message);
       toast.error(message);
     } finally {

@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
 import { AlertCircle, CheckCircle2, Droplets, Eye, EyeOff, Lock, Mail, ShieldCheck, Sparkles } from 'lucide-react';
+import { API_BASE_URL } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import Navbar from '../components/layout/Navbar';
 
@@ -88,7 +89,9 @@ export default function LoginPage() {
       toast.success(`Welcome back, ${user.name.split(' ')[0]}!`);
       redirectByRole(user.role);
     } catch (err) {
-      const message = err.response?.data?.message || err.message || 'Login failed';
+      const message = !err.response
+        ? `Unable to reach the backend API (${API_BASE_URL}). Please wait a moment for the server to wake up or check CORS configuration.`
+        : err.response?.data?.message || err.message || 'Login failed';
       setAuthError(message);
       toast.error(message);
     } finally {
