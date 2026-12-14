@@ -1,0 +1,217 @@
+{
+  "info": {
+    "name": "NeerLink API v1",
+    "description": "Complete REST API collection for NeerLink (Bangalore Verified Water Tanker Marketplace & Regulatory Dashboard)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1" },
+    { "key": "accessToken", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register Citizen",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Rohan Verma\",\n  \"email\": \"rohan@example.com\",\n  \"password\": \"Demo@123\",\n  \"phone\": \"9880112233\",\n  \"role\": \"CITIZEN\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"citizen@neerlink.in\",\n  \"password\": \"Demo@123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "request": { "method": "POST", "url": "{{baseUrl}}/auth/refresh" }
+        },
+        {
+          "name": "Current User (/me)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/auth/me"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": { "method": "POST", "url": "{{baseUrl}}/auth/logout" }
+        }
+      ]
+    },
+    {
+      "name": "Zones & Caps",
+      "item": [
+        { "name": "List Bangalore Zones", "request": { "method": "GET", "url": "{{baseUrl}}/zones" } },
+        {
+          "name": "Update Zone Price Caps (Official/Admin)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": "{{baseUrl}}/zones/:zoneId/price-caps",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"priceCaps\": [\n    { \"capacityLitres\": 6000, \"maxPrice\": 900 },\n    { \"capacityLitres\": 12000, \"maxPrice\": 1500 }\n  ]\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Suppliers & Listings",
+      "item": [
+        { "name": "Search Verified Suppliers", "request": { "method": "GET", "url": "{{baseUrl}}/suppliers?sort=price_asc" } },
+        { "name": "Get Supplier Details", "request": { "method": "GET", "url": "{{baseUrl}}/suppliers/:id" } },
+        {
+          "name": "Verify / Reject Supplier (Official)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": "{{baseUrl}}/suppliers/:id/verify",
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"VERIFIED\"\n}" }
+          }
+        },
+        {
+          "name": "Create Tanker Listing (Supplier)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": "{{baseUrl}}/listings",
+            "body": { "mode": "raw", "raw": "{\n  \"capacityLitres\": 12000,\n  \"price\": 1450,\n  \"etaMinutes\": 40\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Orders, Reviews & Complaints",
+      "item": [
+        {
+          "name": "Create Booking (Citizen)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": "{{baseUrl}}/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"listingId\": \"<listingId>\",\n  \"zoneId\": \"<zoneId>\",\n  \"address\": \"Prestige Shantiniketan, Whitefield\",\n  \"slotDate\": \"2026-12-16\",\n  \"slotTime\": \"09:00 AM - 11:00 AM\"\n}"
+            }
+          }
+        },
+        {
+          "name": "My Orders",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/orders/mine"
+          }
+        },
+        {
+          "name": "Update Order Status (Supplier)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": "{{baseUrl}}/orders/:id/status",
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"ACCEPTED\"\n}" }
+          }
+        },
+        {
+          "name": "Submit Review (Citizen)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": "{{baseUrl}}/reviews",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"<orderId>\",\n  \"serviceRating\": 5,\n  \"timeRating\": 5,\n  \"qualityRating\": 5,\n  \"comment\": \"Clean water and on time\"\n}"
+            }
+          }
+        },
+        {
+          "name": "File Complaint (Citizen)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": "{{baseUrl}}/complaints",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"<orderId>\",\n  \"category\": \"OVERCHARGED\",\n  \"description\": \"Supplier demanded above the locked price.\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Analytics, Notifications & Admin",
+      "item": [
+        {
+          "name": "Analytics Overview",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/analytics/overview"
+          }
+        },
+        {
+          "name": "Demand Heatmap",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/analytics/heatmap"
+          }
+        },
+        {
+          "name": "Admin Audit Logs",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/admin/audit-logs"
+          }
+        },
+        {
+          "name": "My Notifications",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/notifications"
+          }
+        }
+      ]
+    }
+  ]
+}

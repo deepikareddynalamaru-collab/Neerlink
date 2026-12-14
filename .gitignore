@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Environment variables (exclude all .env files except example templates)
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!server/.env.example
+!client/.env.example
+
+# Build outputs
+dist/
+client/dist/
+build/
+
+# Uploads & logs
+server/uploads/*
+!server/uploads/.gitkeep
+!server/uploads/sample-license.pdf
+!server/uploads/sample-rc.pdf
+!server/uploads/cauvery-quality-report.pdf
+!server/uploads/nandi-quality-report.pdf
+!server/uploads/yelahanka-ro-report.pdf
+!server/uploads/varthur-old-report.pdf
+*.log
+npm-debug.log*
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
