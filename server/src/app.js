@@ -6,6 +6,7 @@ const morgan = require('morgan');
 const path = require('path');
 
 const env = require('./config/env');
+const ApiError = require('./utils/ApiError');
 const mongoSanitize = require('./middleware/sanitize');
 const { apiLimiter } = require('./middleware/rateLimiters');
 const errorHandler = require('./middleware/errorHandler');
@@ -33,22 +34,38 @@ app.use(
   })
 );
 
-const allowedOrigins = env.clientUrl
-  .split(',')
-  .map((o) => o.trim())
-  .filter(Boolean);
+const normalizeOrigin = (origin) => (origin ? origin.trim().replace(/\/+$/, '') : '');
 
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin) || env.nodeEnv === 'test') {
-        return callback(null, true);
-      }
-      return callback(new Error('Not allowed by CORS'));
-    },
-    credentials: true,
-  })
+const allowedOrigins = Array.from(
+  new Set([
+    ...env.clientUrl
+      .split(',')
+      .map(normalizeOrigin)
+      .filter(Boolean),
+    'https://neerlink-client.vercel.app',
+  ])
 );
+
+const vercelPreviewRegex = /^https:\/\/neerlink-client(-[a-z0-9-]+)?\.vercel\.app$/;
+
+const corsOptions = {
+  origin: (origin, callback) => {
+    const cleanOrigin = normalizeOrigin(origin);
+    if (
+      !cleanOrigin ||
+      allowedOrigins.includes(cleanOrigin) ||
+      vercelPreviewRegex.test(cleanOrigin) ||
+      env.nodeEnv === 'test'
+    ) {
+      return callback(null, true);
+    }
+    return callback(new ApiError(403, `Not allowed by CORS: ${cleanOrigin}`));
+  },
+  credentials: true,
+};
+
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 
 if (env.nodeEnv !== 'test') {
   app.use(morgan('dev'));

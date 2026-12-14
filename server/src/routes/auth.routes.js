@@ -229,7 +229,12 @@ router.post(
         // ignore invalid cookie during logout
       }
     }
-    res.clearCookie('neerlink_refresh', { path: '/' });
+    res.clearCookie('neerlink_refresh', {
+      httpOnly: true,
+      secure: env.nodeEnv === 'production',
+      sameSite: env.nodeEnv === 'production' ? 'none' : 'lax',
+      path: '/',
+    });
     return sendSuccess(res, { message: 'Logged out successfully' });
   })
 );

@@ -112,6 +112,32 @@ describe('NeerLink Backend API (F1-F10 & RBAC)', () => {
       expect(badPhone.body.message).toContain('10 to 15 digits');
     });
 
+    test('allows CORS preflight and registration from Vercel production origin', async () => {
+      const origin = 'https://neerlink-client.vercel.app';
+      const optRes = await request(app)
+        .options('/api/v1/auth/register')
+        .set('Origin', origin)
+        .set('Access-Control-Request-Method', 'POST')
+        .set('Access-Control-Request-Headers', 'content-type');
+      expect(optRes.status).toBe(204);
+      expect(optRes.headers['access-control-allow-origin']).toBe(origin);
+      expect(optRes.headers['access-control-allow-credentials']).toBe('true');
+
+      const regRes = await request(app)
+        .post('/api/v1/auth/register')
+        .set('Origin', origin)
+        .send({
+          name: 'Vercel Resident',
+          email: 'vercel.resident@neerlink.in',
+          password: 'Password123',
+          phone: '98801 12233',
+          role: 'CITIZEN',
+        });
+      expect(regRes.status).toBe(201);
+      expect(regRes.headers['access-control-allow-origin']).toBe(origin);
+      expect(regRes.body.data.user.role).toBe('CITIZEN');
+    });
+
     test('validates selectedRole on login for all 4 roles and blocks role mismatch with 403', async () => {
       const roleCases = [
         { email: 'citizen@neerlink.in', role: 'CITIZEN' },
