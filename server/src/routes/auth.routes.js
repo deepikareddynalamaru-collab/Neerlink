@@ -9,7 +9,7 @@ const asyncHandler = require('../utils/asyncHandler');
 const { sendSuccess } = require('../utils/apiResponse');
 const validate = require('../middleware/validate');
 const { authenticate } = require('../middleware/auth');
-const { loginLimiter } = require('../middleware/rateLimiters');
+const { loginLimiter, accountLoginLimiter } = require('../middleware/rateLimiters');
 
 const router = express.Router();
 
@@ -44,7 +44,7 @@ function setRefreshCookie(res, refreshToken) {
 const registerSchema = z.object({
   name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100),
   email: z.string().trim().email('Valid email is required').toLowerCase(),
-  password: z.string().min(6, 'Password must be at least 6 characters').max(100),
+  password: z.string().min(8, 'Password must be at least 8 characters').max(100),
   phone: z
     .string()
     .trim()
@@ -125,6 +125,7 @@ router.post(
 router.post(
   '/login',
   loginLimiter,
+  accountLoginLimiter,
   validate({ body: loginSchema }),
   asyncHandler(async (req, res) => {
     const { email, password, selectedRole } = req.body;

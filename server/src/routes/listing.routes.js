@@ -40,7 +40,7 @@ router.post(
       ...req.body,
     });
 
-    await evaluateSupplierListings(supplier._id, { triggerViolationOnAboveCap: true });
+    await evaluateSupplierListings(supplier._id);
     const updatedListing = await TankerListing.findById(listing._id);
 
     return sendSuccess(res, {

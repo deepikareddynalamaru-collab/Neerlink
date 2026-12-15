@@ -448,8 +448,8 @@ export default function AdminPanelPage() {
           <input
             type="password"
             required
-            minLength={6}
-            placeholder="Password (min 6 chars)"
+            minLength={8}
+            placeholder="Password (min 8 chars)"
             value={newUser.password}
             onChange={(e) => setNewUser((u) => ({ ...u, password: e.target.value }))}
             className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"

@@ -15,12 +15,24 @@ const { parsePagination, buildPaginationMeta } = require('../utils/pagination');
 const { evaluatePriceAgainstCap, getWorstBadge } = require('../utils/priceUtils');
 const validate = require('../middleware/validate');
 const { authenticate, optionalAuth, authorize } = require('../middleware/auth');
-const { upload, resolveUploadedFileUrl } = require('../middleware/upload');
+const { upload, verifyUploadedFiles, resolveUploadedFileUrl } = require('../middleware/upload');
 const { notifyUser } = require('../utils/notifications');
 const { recordAudit } = require('../utils/audit');
 const { evaluateSupplierListings } = require('../services/capEvaluator');
+const { escapeRegex } = require('../utils/regex');
 
 const router = express.Router();
+
+/** Strips verification documents and the owner's personal contact details for public viewers. */
+function toPublicSupplier(supplier) {
+  const obj = supplier.toObject();
+  delete obj.documents;
+  delete obj.rejectionReason;
+  if (obj.user) {
+    obj.user = { _id: obj.user._id, name: obj.user.name };
+  }
+  return obj;
+}
 
 const verifySchema = z.object({
   status: z.enum(['VERIFIED', 'REJECTED']),
@@ -71,6 +83,7 @@ router.post(
   authenticate,
   authorize('SUPPLIER'),
   upload.array('documents', 5),
+  verifyUploadedFiles,
   asyncHandler(async (req, res) => {
     let { businessName, vehicleNumber, phone, zones, lat, lng } = req.body;
 
@@ -207,7 +220,9 @@ router.get(
       if (/^[0-9a-fA-F]{24}$/.test(zone)) {
         selectedZoneDoc = await Zone.findById(zone);
       } else {
-        selectedZoneDoc = await Zone.findOne({ name: new RegExp(`^${zone}$`, 'i') });
+        selectedZoneDoc = await Zone.findOne({
+          name: new RegExp(`^${escapeRegex(String(zone).slice(0, 100))}$`, 'i'),
+        });
       }
       if (!selectedZoneDoc) {
         return sendSuccess(res, {
@@ -224,7 +239,7 @@ router.get(
     }
 
     if (search) {
-      filter.businessName = { $regex: search, $options: 'i' };
+      filter.businessName = { $regex: escapeRegex(String(search).slice(0, 100)), $options: 'i' };
     }
 
     const suppliers = await SupplierProfile.find(filter)
@@ -352,9 +367,10 @@ router.get(
           avgQualityRating: supplier.avgQualityRating,
           totalReviews: supplier.totalReviews,
           location: supplier.location,
-          documents: supplier.documents,
+          // Verification documents and the owner's personal email/phone are for regulators only.
+          documents: isRegulator ? supplier.documents : undefined,
           zones: supplier.zones,
-          user: supplier.user,
+          user: isRegulator ? supplier.user : { _id: supplier.user?._id, name: supplier.user?.name },
           listings: enrichedListings,
           latestQualityReport,
           minListingPrice,
@@ -436,7 +452,7 @@ router.get(
     return sendSuccess(res, {
       message: 'Supplier details retrieved',
       data: {
-        supplier,
+        supplier: isRegulator || isOwner ? supplier : toPublicSupplier(supplier),
         listings: formattedListings,
         qualityReports: formattedReports,
         reviews,

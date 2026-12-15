@@ -12,7 +12,7 @@
     "seed": "npm run seed --prefix server",
     "test:e2e": "playwright test",
     "smoke": "node scripts/smoke.js",
-    "test:checks": "node --test checks/pricing.test.js checks/readiness.test.js checks/smoke.test.js"
+    "test:checks": "node --test checks/pricing.test.js checks/readiness.test.js checks/smoke.test.js checks/security.test.js"
   },
   "devDependencies": {
     "@playwright/test": "1.64.0"

@@ -22,7 +22,7 @@
 ## Quick Start (Local Development)
 
 ### 1. Environment Configuration
-The repository includes `.env.example`. Development defaults are already prepared in `server/.env` (`USE_IN_MEMORY_DB=true` so you can run locally even without installing MongoDB) and `client/.env`.
+Copy `server/.env.example` to `server/.env` and `.env.example` to `client/.env` (neither `.env` file is committed). Set `USE_IN_MEMORY_DB=true` in `server/.env` to run locally without installing MongoDB.
 
 To connect to **MongoDB Atlas**, update `server/.env`:
 ```env

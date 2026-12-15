@@ -46,20 +46,17 @@ const allowedOrigins = Array.from(
   ])
 );
 
-const vercelPreviewRegex = /^https:\/\/neerlink-client(-[a-z0-9-]+)?\.vercel\.app$/;
-
 const corsOptions = {
   origin: (origin, callback) => {
     const cleanOrigin = normalizeOrigin(origin);
     if (
       !cleanOrigin ||
       allowedOrigins.includes(cleanOrigin) ||
-      vercelPreviewRegex.test(cleanOrigin) ||
       env.nodeEnv === 'test'
     ) {
       return callback(null, true);
     }
-    return callback(new ApiError(403, `Not allowed by CORS: ${cleanOrigin}`));
+    return callback(new ApiError(403, 'Origin not allowed by CORS'));
   },
   credentials: true,
 };
@@ -80,7 +77,22 @@ if (env.nodeEnv !== 'test') {
   app.use('/api/v1', apiLimiter);
 }
 
-app.use('/uploads', express.static(path.resolve(__dirname, '../uploads')));
+// Uploaded files are served with a sandbox CSP and as downloads (except images),
+// so a file can never run script on the API's origin even if it slips past checks.
+app.use(
+  '/uploads',
+  express.static(path.resolve(__dirname, '../uploads'), {
+    dotfiles: 'deny',
+    index: false,
+    setHeaders: (res, filePath) => {
+      res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      if (!/\.(png|jpe?g|webp)$/i.test(filePath)) {
+        res.setHeader('Content-Disposition', 'attachment');
+      }
+    },
+  })
+);
 
 const readiness = require('./services/readiness');
 const mongoose = require('mongoose');

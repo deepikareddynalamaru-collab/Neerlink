@@ -4,7 +4,7 @@ const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const { sendSuccess } = require('../utils/apiResponse');
 const { authenticate, authorize } = require('../middleware/auth');
-const { upload, resolveUploadedFileUrl } = require('../middleware/upload');
+const { upload, verifyUploadedFiles, resolveUploadedFileUrl } = require('../middleware/upload');
 
 const router = express.Router();
 
@@ -13,6 +13,7 @@ router.post(
   authenticate,
   authorize('SUPPLIER'),
   upload.single('report'),
+  verifyUploadedFiles,
   asyncHandler(async (req, res) => {
     const supplier = await SupplierProfile.findOne({ user: req.user.id });
     if (!supplier) {

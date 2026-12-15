@@ -63,13 +63,16 @@ test('search, book, track delivery and file a complaint', async ({ page, request
   });
   expect(session.ok()).toBeTruthy();
   const { data: { accessToken } } = await session.json();
-  for (const status of ['ACCEPTED', 'ON_THE_WAY', 'DELIVERED', 'COMPLETED']) {
+  for (const status of ['ACCEPTED', 'ON_THE_WAY', 'DELIVERED']) {
     const update = await request.patch(api + '/orders/' + order._id + '/status', {
       headers: { Authorization: 'Bearer ' + accessToken }, data: { status },
     });
     expect(update.status()).toBe(200);
   }
+  // The citizen confirms delivery by marking the pay-on-delivery order as paid.
   await page.reload();
+  await card.getByRole('button', { name: 'Confirm & Pay on Delivery' }).click();
+  await expect(card).toContainText(/completed/i);
   await expect(card).toContainText(/completed/i);
   await card.getByRole('button', { name: 'Report Issue' }).click();
   await page.getByPlaceholder(/Provide details/).fill('Test invoice exceeded the locked price.');

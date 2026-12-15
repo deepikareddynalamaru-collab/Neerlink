@@ -34,7 +34,8 @@ export default function SupplierDetailPage() {
   const [zoneId, setZoneId] = useState(preselectedZone);
   const [address, setAddress] = useState('');
   const [coordinates, setCoordinates] = useState([77.7499, 12.9698]);
-  const [slotDate, setSlotDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const todayLocal = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+  const [slotDate, setSlotDate] = useState(todayLocal);
   const [slotTime, setSlotTime] = useState('09:00 AM - 11:00 AM');
   const [notes, setNotes] = useState('');
 
@@ -404,6 +405,7 @@ export default function SupplierDetailPage() {
                   type="date"
                   required
                   value={slotDate}
+                  min={todayLocal}
                   onChange={(e) => setSlotDate(e.target.value)}
                   className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />

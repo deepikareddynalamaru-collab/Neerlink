@@ -176,9 +176,9 @@ export default function RegisterPage() {
                   type={showPwd ? 'text' : 'password'}
                   {...register('password', {
                     required: 'Password is required',
-                    minLength: { value: 6, message: 'Minimum 6 characters' },
+                    minLength: { value: 8, message: 'Minimum 8 characters' },
                   })}
-                  placeholder="Minimum 6 characters"
+                  placeholder="Minimum 8 characters"
                   className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-4 pr-10 text-sm focus:border-[#1FB6C1] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
                 <button
