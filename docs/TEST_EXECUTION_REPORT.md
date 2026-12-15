@@ -1,16 +1,23 @@
 # Test execution report
 
-Local Windows workspace · 15 December 2026 · Node 22.16.0 · baseline ced2baf · implementation through 0c6bfa7
+**34 tests passed, 0 failed** on Windows at commit `e8f31d2`. The run started on 15 December 2026 at 11:31 IST. The tested branch was `darshit/testing-and-deployment`, based on `ced2baf`.
 
-| Run | Result | Evidence |
+| Check | Result | Coverage |
 |---|---|---|
-| npm run test:checks | 12 passed, 0 failed | Seven pricing cases, four readiness cases and one HTTP fixture test |
-| Playwright discovery | Six tests listed | Local Playwright 1.64.0 loaded the configuration and spec |
-| Syntax | Passed | Node checked changed JavaScript files. YAML parser found three CI jobs and the Render readiness path |
-| Jest and Supertest | Blocked | Offline npm cache lacked required dependencies |
-| Chromium execution, lint and production build | Blocked | Full dependency install unavailable |
-| Hosted release | Pending | See deployment verification |
+| Node standalone tests | 12/12 passed | Seven pricing cases, four database readiness cases and one smoke runner test against a local HTTP fixture |
+| Jest and Supertest | 16/16 passed | Seeded in-memory MongoDB, API workflows, role permissions, notification isolation, order transitions, duplicate complaints and connected readiness |
+| Chromium via Playwright | 6/6 passed in 37.4 seconds | Four role dashboards, mobile registration and search through booking, tracking and complaint submission |
+| Server and client lint | Passed | No errors. Two client Fast Refresh warnings |
+| Vite production build | Passed in 7.55 seconds | 2,536 modules transformed. Some minified chunks exceeded 500 kB |
 
-**Decision** Hold release sign-off until the remaining checks run. Discovery confirms that tests load. It does not establish browser behavior.
+The 34 cases include the team's existing tests. The invalid transition and duplicate complaint assertions extend an existing workflow. They are not counted as separate tests.
 
-For each rerun append the exact commit, date, environment, passed and failed counts, CI link, browser report and open defects. The browser job retains reports for seven days. Review traces for session data before sharing.
+## Evidence and remaining work
+
+A clean npm install succeeded in the root, server and client. The completed run supersedes the earlier offline attempt. Follow [the test plan](TEST_PLAN.md) to reproduce it. The local browser report is available at `playwright-report/index.html` after execution.
+
+The run log `NeerLink-Results.txt` has SHA-256 `f0a8a0e93db66e7f116cdc9b97b104c0991bda240631c5c4d255b1c1a57cde70`.
+
+The install reported deprecated dependencies, including Multer 1.x. Schedule a dependency review. Jest used the existing force-exit setting, so this run does not establish clean shutdown.
+
+**Decision** Local regression checks passed. GitHub Actions and [hosted verification](DEPLOYMENT_VERIFICATION.md) remain pending. The local database and HTTP fixtures did not exercise the deployed Vercel, Render or Atlas services.

@@ -12,6 +12,6 @@
 
 **Fix** Commit cef795e adds GET /api/v1/ready and changes the Render blueprint. The command has a two-second timeout. Failure returns a generic 503.
 
-**Status** Four simulated cases passed. Connected integration and deployed verification remain pending. Verify recovery after restoring the isolated database. Do not interrupt Atlas for this test.
+**Status** Four simulated cases and the connected in-memory MongoDB integration test passed on e8f31d2. Deployed verification remains pending. Verify recovery after restoring the isolated database. Do not interrupt Atlas for this test.
 
 For new findings record the build, environment, reproduction steps, expected and observed results, impact, owner, fix SHA and retest evidence.
