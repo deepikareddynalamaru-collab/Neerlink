@@ -33,3 +33,6 @@ npm-debug.log*
 Thumbs.db
 .vscode/
 .idea/
+
+/playwright-report/
+/test-results/

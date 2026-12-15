@@ -132,6 +132,7 @@ export default function MyOrdersPage() {
             {orders.map((order) => (
               <div
                 key={order._id}
+                data-testid={'order-' + order._id}
                 className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
               >
                 <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4 dark:border-slate-800">
