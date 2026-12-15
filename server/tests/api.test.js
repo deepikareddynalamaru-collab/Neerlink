@@ -41,6 +41,11 @@ describe('NeerLink Backend API (F1-F10 & RBAC)', () => {
     await disconnectDB();
   });
 
+  test('readiness succeeds against the connected test database', async () => {
+    const result = await request(app).get('/api/v1/ready').expect(200);
+    expect(result.body.data.status).toBe('ready');
+  });
+
   describe('F1: Auth, JWT, Rate Limiting & RBAC', () => {
     test('rejects self-registration as OFFICIAL or ADMIN with 403', async () => {
       const res = await request(app).post('/api/v1/auth/register').send({
