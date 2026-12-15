@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { escapeCsvCell } = require('../server/src/utils/csv');
 const { escapeRegex } = require('../server/src/utils/regex');
-const { matchesSignature } = require('../server/src/middleware/upload');
+const { matchesSignature } = require('../server/src/utils/fileSignature');
 
 test('CSV cells that start like a formula are written as text', () => {
   assert.equal(escapeCsvCell('=HYPERLINK("x")'), '"\'=HYPERLINK(""x"")"');
