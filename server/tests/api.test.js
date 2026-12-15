@@ -8,7 +8,7 @@ const jwt = require('jsonwebtoken');
 const app = require('../src/app');
 const { connectDB, disconnectDB } = require('../src/config/db');
 const { seedDatabase } = require('../src/seed/seedData');
-const { Order, QualityReport, SupplierProfile, TankerListing, Zone, AuditLog } = require('../src/models');
+const { Order, QualityReport, SupplierProfile, TankerListing, Zone, AuditLog, User, Notification, Complaint } = require('../src/models');
 const { expirePendingOrders, flagExpiredQualityReports } = require('../src/jobs/cronJobs');
 
 describe('NeerLink Backend API (F1-F10 & RBAC)', () => {
@@ -277,6 +277,31 @@ describe('NeerLink Backend API (F1-F10 & RBAC)', () => {
     });
   });
 
+  test('notification reads update only the current user and preserve the unread count', async () => {
+    const citizen = await User.findOne({ email: 'citizen@neerlink.in' });
+    const supplier = await User.findOne({ email: 'supplier@neerlink.in' });
+    const [first, second, other] = await Notification.create([
+      { user: citizen._id, message: 'First test notice' },
+      { user: citizen._id, message: 'Second test notice' },
+      { user: supplier._id, message: 'Supplier test notice' },
+    ]);
+    const inbox = '/api/v1/notifications';
+    const auth = 'Bearer ' + citizenToken;
+    const list = async () => (await request(app).get(inbox).set('Authorization', auth).expect(200)).body.data;
+    const before = await list();
+    expect(before.unreadCount).toBeGreaterThanOrEqual(2);
+    expect(before.items.map(item => item._id)).not.toContain(other.id);
+    const mark = id => request(app).patch(inbox + '/' + id + '/read').set('Authorization', auth);
+    await mark(other.id).expect(403);
+    await mark(first.id).expect(200);
+    await mark(first.id).expect(200);
+    expect((await list()).unreadCount).toBe(before.unreadCount - 1);
+    await request(app).patch(inbox + '/read-all').set('Authorization', auth).expect(200);
+    expect((await list()).unreadCount).toBe(0);
+    expect((await Notification.findById(second.id)).isRead).toBe(true);
+    expect((await Notification.findById(other.id)).isRead).toBe(false);
+  });
+
   describe('F4: Booking Flow, Price Lock & Auto-Expiry', () => {
     test('locks booking price even if supplier raises listing price afterward, and completes workflow', async () => {
       const supplier = await SupplierProfile.findOne({ businessName: 'Cauvery Pure Tankers' });
@@ -306,6 +331,13 @@ describe('NeerLink Backend API (F1-F10 & RBAC)', () => {
 
       const fetchedOrder = await Order.findById(orderId);
       expect(fetchedOrder.lockedPrice).toBe(originalPrice);
+
+      await request(app)
+        .patch('/api/v1/orders/' + orderId + '/status')
+        .set('Authorization', 'Bearer ' + supplierToken)
+        .send({ status: 'DELIVERED' })
+        .expect(400);
+      expect((await Order.findById(orderId)).status).toBe('REQUESTED');
 
       // Supplier accepts -> on the way -> delivered -> completed
       for (const nextStatus of ['ACCEPTED', 'ON_THE_WAY', 'DELIVERED', 'COMPLETED']) {
@@ -350,6 +382,12 @@ describe('NeerLink Backend API (F1-F10 & RBAC)', () => {
           description: 'Tanker arrived 45 minutes late at the gate.',
         });
       expect(compRes.status).toBe(201);
+      await request(app)
+        .post('/api/v1/complaints')
+        .set('Authorization', 'Bearer ' + citizenToken)
+        .send({ orderId, category: 'LATE', description: 'Duplicate submission for this delivery.' })
+        .expect(409);
+      expect(await Complaint.countDocuments({ order: orderId })).toBe(1);
 
       // Supplier cannot resolve complaint -> 403
       const supResolve = await request(app)
