@@ -54,6 +54,9 @@ npm run dev:client
 - **Admin**: `admin@neerlink.in`
 
 ## Testing & Verification
+
+See the [test plan](docs/TEST_PLAN.md), [deployment guide](docs/DEPLOYMENT_GUIDE.md) and [release checks](docs/DEPLOYMENT_VERIFICATION.md).
+
 ```bash
 # Run backend Jest + Supertest suite
 npm run test:server
@@ -66,5 +69,5 @@ npm run build:client
 Import [NeerLink.postman_collection.json](docs/NeerLink.postman_collection.json) into Postman for ready-to-run `/api/v1` requests.
 
 ## Deployment
-- **Backend (Render)**: Configured via `render.yaml` (`rootDir: server`, health check `/api/v1/health`). Set `MONGO_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, and `CLIENT_URL`.
+- **Backend (Render)**: Configured via `render.yaml` (`rootDir: server`, readiness check `/api/v1/ready`). Set `MONGO_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, and `CLIENT_URL`.
 - **Frontend (Vercel)**: Configured via `client/vercel.json`. Set `VITE_API_URL=https://<your-render-service>.onrender.com/api/v1`.

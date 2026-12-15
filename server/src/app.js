@@ -82,6 +82,10 @@ if (env.nodeEnv !== 'test') {
 
 app.use('/uploads', express.static(path.resolve(__dirname, '../uploads')));
 
+const readiness = require('./services/readiness');
+const mongoose = require('mongoose');
+app.get('/api/v1/ready', readiness(mongoose.connection));
+
 app.get('/api/v1/health', (req, res) => {
   return sendSuccess(res, {
     message: 'NeerLink API is healthy',

@@ -40,3 +40,36 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
+
+  browser-tests:
+    name: Pricing, readiness and Chromium workflows
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            client/package-lock.json
+            server/package-lock.json
+      - run: npm run test:checks
+      - run: npm ci
+      - run: npm ci --prefix client
+      - run: npm ci --prefix server
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - name: Save browser report and failure traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: neerlink-browser-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+          if-no-files-found: warn
