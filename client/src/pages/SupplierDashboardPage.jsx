@@ -385,15 +385,9 @@ export default function SupplierDashboardPage() {
                           </button>
                         )}
                         {order.status === 'DELIVERED' && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              orderStatusMutation.mutate({ id: order._id, status: 'COMPLETED' })
-                            }
-                            className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white"
-                          >
-                            Complete Order
-                          </button>
+                          <span className="rounded-xl border border-emerald-600/40 px-4 py-2 text-xs font-semibold text-emerald-500">
+                            Waiting for customer to confirm
+                          </span>
                         )}
                       </div>
                     </div>

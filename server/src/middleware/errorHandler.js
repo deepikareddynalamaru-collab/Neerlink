@@ -11,7 +11,7 @@ function errorHandler(err, req, res, _next) {
       .join('; ');
   } else if (err.name === 'CastError') {
     statusCode = 400;
-    message = `Invalid ${err.path}: ${err.value}`;
+    message = `Invalid ${err.path}`;
   } else if (err.code === 11000) {
     statusCode = 409;
     const fields = Object.keys(err.keyPattern || {});
@@ -23,6 +23,11 @@ function errorHandler(err, req, res, _next) {
 
   if (statusCode >= 500 && process.env.NODE_ENV !== 'test') {
     console.error('Server error:', err);
+  }
+
+  // Don't send internal error details (driver messages, stack hints) to clients.
+  if (statusCode >= 500) {
+    message = 'Internal server error';
   }
 
   res.status(statusCode).json({

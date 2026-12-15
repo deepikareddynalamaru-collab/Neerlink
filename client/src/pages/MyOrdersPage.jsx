@@ -193,8 +193,8 @@ export default function MyOrdersPage() {
                       </button>
                     )}
 
-                    {['DELIVERED', 'COMPLETED'].includes(order.status) &&
-                      order.paymentStatus !== 'PAID' && (
+                    {(order.status === 'DELIVERED' ||
+                      (order.status === 'COMPLETED' && order.paymentStatus !== 'PAID')) && (
                         <button
                           type="button"
                           onClick={() => payMutation.mutate(order._id)}
@@ -202,7 +202,7 @@ export default function MyOrdersPage() {
                           className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
                         >
                           <CreditCard className="h-3.5 w-3.5" />
-                          Confirm & Pay on Delivery
+                          {order.paymentStatus === 'PAID' ? 'Confirm Delivery' : 'Confirm & Pay on Delivery'}
                         </button>
                       )}
 

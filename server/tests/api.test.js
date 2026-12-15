@@ -320,7 +320,7 @@ describe('NeerLink Backend API (F1-F10 & RBAC)', () => {
           listingId: listing._id,
           zoneId: whitefieldZone._id,
           address: 'Tower B, Prestige Shantiniketan, Whitefield',
-          slotDate: '2026-12-15',
+          slotDate: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
           slotTime: '10:00 AM - 12:00 PM',
         });
 
@@ -344,8 +344,8 @@ describe('NeerLink Backend API (F1-F10 & RBAC)', () => {
         .expect(400);
       expect((await Order.findById(orderId)).status).toBe('REQUESTED');
 
-      // Supplier accepts -> on the way -> delivered -> completed
-      for (const nextStatus of ['ACCEPTED', 'ON_THE_WAY', 'DELIVERED', 'COMPLETED']) {
+      // Supplier accepts -> on the way -> delivered
+      for (const nextStatus of ['ACCEPTED', 'ON_THE_WAY', 'DELIVERED']) {
         const stRes = await request(app)
           .patch(`/api/v1/orders/${orderId}/status`)
           .set('Authorization', `Bearer ${supplierToken}`)
@@ -353,6 +353,26 @@ describe('NeerLink Backend API (F1-F10 & RBAC)', () => {
         expect(stRes.status).toBe(200);
         expect(stRes.body.data.status).toBe(nextStatus);
       }
+
+      // Only the citizen can confirm a delivered order as completed
+      await request(app)
+        .patch(`/api/v1/orders/${orderId}/status`)
+        .set('Authorization', `Bearer ${supplierToken}`)
+        .send({ status: 'COMPLETED' })
+        .expect(400);
+      const supplierPay = await request(app)
+        .patch(`/api/v1/orders/${orderId}/pay`)
+        .set('Authorization', `Bearer ${supplierToken}`)
+        .expect(200);
+      expect(supplierPay.body.data.status).toBe('DELIVERED');
+      expect(supplierPay.body.data.paymentStatus).toBe('PAID');
+
+      const confirmRes = await request(app)
+        .patch(`/api/v1/orders/${orderId}/status`)
+        .set('Authorization', `Bearer ${citizenToken}`)
+        .send({ status: 'COMPLETED' });
+      expect(confirmRes.status).toBe(200);
+      expect(confirmRes.body.data.status).toBe('COMPLETED');
 
       // Citizen rates once and complains once
       const revRes = await request(app)

@@ -9,14 +9,25 @@ async function expirePendingOrders() {
     expiresAt: { $lte: now },
   }).populate('supplier', 'user businessName');
 
+  let expiredCount = 0;
   for (const order of expiredOrders) {
-    order.status = 'EXPIRED';
-    order.statusHistory.push({
-      status: 'EXPIRED',
-      note: 'Order auto-expired because supplier did not respond within 30 minutes',
-      timestamp: now,
-    });
-    await order.save();
+    // Only expire it if the supplier hasn't accepted it in the meantime.
+    const updated = await Order.findOneAndUpdate(
+      { _id: order._id, status: 'REQUESTED' },
+      {
+        $set: { status: 'EXPIRED' },
+        $push: {
+          statusHistory: {
+            status: 'EXPIRED',
+            note: 'Order auto-expired because supplier did not respond within 30 minutes',
+            timestamp: now,
+          },
+        },
+      },
+      { new: true }
+    );
+    if (!updated) continue;
+    expiredCount += 1;
 
     await notifyUser({
       userId: order.citizen,
@@ -35,7 +46,7 @@ async function expirePendingOrders() {
     }
   }
 
-  return expiredOrders.length;
+  return expiredCount;
 }
 
 async function flagExpiredQualityReports() {

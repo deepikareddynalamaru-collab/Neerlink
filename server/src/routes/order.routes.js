@@ -24,7 +24,12 @@ const createOrderSchema = z.object({
   zoneId: z.string().min(1),
   address: z.string().trim().min(5, 'Delivery address is required').max(300),
   coordinates: z.tuple([z.coerce.number(), z.coerce.number()]).optional(), // [lng, lat]
-  slotDate: z.string().trim().min(4),
+  slotDate: z
+    .string()
+    .trim()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Slot date must be YYYY-MM-DD')
+    .refine((d) => !Number.isNaN(Date.parse(d)), 'Slot date is invalid')
+    .refine((d) => d >= todayInIndia(), 'Slot date cannot be in the past'),
   slotTime: z.string().trim().min(2),
   notes: z.string().trim().max(400).optional().default(''),
 });
@@ -38,8 +43,27 @@ const SUPPLIER_TRANSITIONS = {
   REQUESTED: ['ACCEPTED', 'REJECTED'],
   ACCEPTED: ['ON_THE_WAY'],
   ON_THE_WAY: ['DELIVERED'],
-  DELIVERED: ['COMPLETED'],
+  // DELIVERED -> COMPLETED is the customer's confirmation, so suppliers can't do it.
 };
+
+/**
+ * Moves an order to a new status only if it is still in the status we checked,
+ * so two requests at once (or a request racing the expiry job) can't both succeed.
+ */
+async function transitionOrder(orderId, fromStatus, nextStatus, historyEntry, extraSet = {}) {
+  return Order.findOneAndUpdate(
+    { _id: orderId, status: fromStatus },
+    {
+      $set: { status: nextStatus, ...extraSet },
+      $push: { statusHistory: { status: nextStatus, timestamp: new Date(), ...historyEntry } },
+    },
+    { new: true }
+  );
+}
+
+function todayInIndia() {
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+}
 
 router.post(
   '/',
@@ -210,7 +234,7 @@ router.get(
       'Status',
       'PaymentStatus',
     ];
-    const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+    const escapeCsv = require('../utils/csv').escapeCsvCell;
 
     const rows = orders.map((o) =>
       [
@@ -302,13 +326,9 @@ router.patch(
       }
 
       if (order.status === 'REQUESTED' && new Date() > new Date(order.expiresAt)) {
-        order.status = 'EXPIRED';
-        order.statusHistory.push({
-          status: 'EXPIRED',
+        await transitionOrder(order._id, 'REQUESTED', 'EXPIRED', {
           note: 'Order expired before supplier response',
-          timestamp: new Date(),
         });
-        await order.save();
         throw new ApiError(400, 'Order has expired after the 30-minute acceptance window');
       }
 
@@ -321,14 +341,13 @@ router.patch(
       }
     }
 
-    order.status = nextStatus;
-    order.statusHistory.push({
-      status: nextStatus,
+    const updated = await transitionOrder(order._id, order.status, nextStatus, {
       note: note || `Status updated to ${nextStatus}`,
       updatedBy: req.user.id,
-      timestamp: new Date(),
     });
-    await order.save();
+    if (!updated) {
+      throw new ApiError(409, 'This order was changed by someone else. Refresh and try again.');
+    }
 
     const notifyTarget =
       req.user.role === 'SUPPLIER' ? order.citizen : order.supplier?.user;
@@ -343,7 +362,7 @@ router.patch(
 
     return sendSuccess(res, {
       message: `Order status updated to ${nextStatus}`,
-      data: order,
+      data: updated,
     });
   })
 );
@@ -366,14 +385,13 @@ router.patch(
       throw new ApiError(400, `Cannot cancel an order in ${order.status} status`);
     }
 
-    order.status = 'CANCELLED';
-    order.statusHistory.push({
-      status: 'CANCELLED',
-      note: req.body?.note || 'Cancelled by citizen',
+    const cancelled = await transitionOrder(order._id, order.status, 'CANCELLED', {
+      note: typeof req.body?.note === 'string' ? req.body.note.slice(0, 300) : 'Cancelled by citizen',
       updatedBy: req.user.id,
-      timestamp: new Date(),
     });
-    await order.save();
+    if (!cancelled) {
+      throw new ApiError(409, 'This order was changed by someone else. Refresh and try again.');
+    }
 
     if (order.supplier?.user) {
       await notifyUser({
@@ -386,7 +404,7 @@ router.patch(
 
     return sendSuccess(res, {
       message: 'Order cancelled',
-      data: order,
+      data: cancelled,
     });
   })
 );
@@ -413,21 +431,34 @@ router.patch(
       throw new ApiError(400, 'Payment on delivery can be marked once the tanker is delivered');
     }
 
-    order.paymentStatus = 'PAID';
-    if (order.status === 'DELIVERED') {
-      order.status = 'COMPLETED';
-      order.statusHistory.push({
-        status: 'COMPLETED',
-        note: 'Pay-on-delivery marked as paid and order completed',
-        updatedBy: req.user.id,
-        timestamp: new Date(),
-      });
+    let result;
+    if (isCitizenOwner && order.status === 'DELIVERED') {
+      // The customer paying confirms delivery, so this also completes the order.
+      result = await transitionOrder(
+        order._id,
+        'DELIVERED',
+        'COMPLETED',
+        { note: 'Pay-on-delivery marked as paid and order completed', updatedBy: req.user.id },
+        { paymentStatus: 'PAID' }
+      );
+      if (!result) {
+        throw new ApiError(409, 'This order was changed by someone else. Refresh and try again.');
+      }
+    } else {
+      // A supplier can record the cash they received, but only the customer completes the order.
+      result = await Order.findOneAndUpdate(
+        { _id: order._id, status: { $in: ['DELIVERED', 'COMPLETED'] } },
+        { $set: { paymentStatus: 'PAID' } },
+        { new: true }
+      );
+      if (!result) {
+        throw new ApiError(409, 'This order was changed by someone else. Refresh and try again.');
+      }
     }
-    await order.save();
 
     return sendSuccess(res, {
       message: 'Payment recorded (Pay on Delivery)',
-      data: order,
+      data: result,
     });
   })
 );

@@ -161,7 +161,7 @@ router.get(
       'Description',
       'ResolutionNote',
     ];
-    const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+    const escapeCsv = require('../utils/csv').escapeCsvCell;
 
     const rows = complaints.map((c) =>
       [
